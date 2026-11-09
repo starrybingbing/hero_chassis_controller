@@ -2,11 +2,15 @@
 #define HERO_CHASSIS_CONTROLLER_HERO_CHASSIS_CONTROLLER_H
 
 #include <array>
+#include <memory>
 #include <string>
 
 #include <control_toolbox/pid.h>
 #include <controller_interface/controller.h>
+#include <geometry_msgs/Twist.h>
 #include <hardware_interface/joint_command_interface.h>
+#include <ros/ros.h>
+#include <ros/subscriber.h>
 
 namespace hero_chassis_controller {
 
@@ -24,6 +28,8 @@ class HeroChassisController
   void update(const ros::Time& time, const ros::Duration& period) override;
 
  private:
+  void cmdVelCallback(const geometry_msgs::Twist::ConstPtr& msg);
+
   static constexpr int kWheelNum = 4;
 
   std::array<hardware_interface::JointHandle, kWheelNum> joint_;
@@ -32,6 +38,17 @@ class HeroChassisController
 
   double target_velocity_[kWheelNum] = {0.0, 0.0, 0.0, 0.0};
   double max_command_{20.0};
+
+  ros::Subscriber cmd_vel_sub_;
+  double cmd_vx_{0.0};
+  double cmd_vy_{0.0};
+  double cmd_wz_{0.0};
+
+  double wheel_radius_{0.07625};
+  double half_base_{0.2};
+  double half_track_{0.2};
+
+  bool use_cmd_vel_{true};
 };
 
 }  // namespace hero_chassis_controller
