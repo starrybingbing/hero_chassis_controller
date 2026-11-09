@@ -7,12 +7,14 @@ find_package(catkin REQUIRED COMPONENTS
   hardware_interface
   pluginlib
   roscpp
+  nav_msgs
+  tf
 )
 
 catkin_package(
   INCLUDE_DIRS include
   LIBRARIES ${PROJECT_NAME}
-  CATKIN_DEPENDS controller_interface control_toolbox hardware_interface pluginlib roscpp
+  CATKIN_DEPENDS controller_interface control_toolbox hardware_interface pluginlib roscpp nav_msgs tf
 )
 
 include_directories(
