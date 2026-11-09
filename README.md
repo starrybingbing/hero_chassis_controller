@@ -1,4 +1,4 @@
-# hero_classis_controller (main line)
+# hero_classis_controller
 
 四麦克纳姆轮底盘的速度控制器，以 ros_control 插件形式被 controller_manager 加载，
 把 `/cmd_vel` 上的车体三自由度速度解算成四个轮子的目标转速，再由每轮独立的 PID
