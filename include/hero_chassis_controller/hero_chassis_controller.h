@@ -8,6 +8,8 @@
 #include <control_toolbox/pid.h>
 #include <controller_interface/controller.h>
 #include <geometry_msgs/Twist.h>
+#include <nav_msgs/Odometry.h>
+#include <tf/transform_broadcaster.h>
 #include <hardware_interface/joint_command_interface.h>
 #include <ros/ros.h>
 #include <ros/subscriber.h>
@@ -29,6 +31,9 @@ class HeroChassisController
 
  private:
   void cmdVelCallback(const geometry_msgs::Twist::ConstPtr& msg);
+    // 用四轮实测转速反算车体速度，积分成位姿并发布
+    void publishOdometry(const ros::Duration& period);
+
 
   static constexpr int kWheelNum = 4;
 
@@ -48,7 +53,25 @@ class HeroChassisController
   double half_base_{0.2};
   double half_track_{0.2};
 
+  double odom_pub_timer_{0.0};  // 发布节流：update 1000 Hz，里程计只发 50 Hz
+  ros::Time last_odom_time_;     // 上次积分时刻（仿真时间），用于计算真实 dt
   bool use_cmd_vel_{true};
+    // ---- 里程计新增 ----
+    ros::Publisher odom_pub_;
+    tf::TransformBroadcaster tf_broadcaster_;
+
+    double x_{0.0};      // 世界坐标 x，m
+    double y_{0.0};      // 世界坐标 y，m
+    double theta_{0.0};  // 航向角，rad，逆时针为正
+
+    double vx_{0.0};  // 实测车体前进速度 m/s
+    double vy_{0.0};  // 实测车体左移速度 m/s
+    double wz_{0.0};  // 实测车体角速度 rad/s
+
+    std::string odom_frame_{"odom"};
+    std::string base_frame_{"base_footprint"};
+    bool publish_tf_{true};
+
 };
 
 }  // namespace hero_chassis_controller
