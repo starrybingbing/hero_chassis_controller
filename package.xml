@@ -2,10 +2,10 @@
 <package format="2">
   <name>hero_chassis_controller</name>
   <version>0.1.0</version>
-  <description>Simple robot Chassis controller</description>
-  <maintainer email="liaoqiayuan@gmail.com">Qiayuan Liao</maintainer>
+  <description>麦克纳姆轮底盘控制器：PID 轮速控制、逆运动学解算与正运动学里程计</description>
+  <maintainer email="3692126770@qq.com">赖妍冰</maintainer>
   <license>BSD</license>
-  <author email="liaoqiayuan@gmail.com">Qiayuan Liao</author>
+  <author email="3692126770@qq.com">赖妍冰</author>
 
   <!-- buildtool_depend: dependencies of the build process -->
   <buildtool_depend>catkin</buildtool_depend>
