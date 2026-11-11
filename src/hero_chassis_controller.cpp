@@ -10,13 +10,32 @@
 
 namespace hero_chassis_controller {
 
-void HeroChassisController::cmdVelCallback(const geometry_msgs::Twist::ConstPtr& msg) {
-  // 回调运行在 ROS 的 spinner 线程里，update() 运行在实时控制线程里。
-  // 三个 double 的赋值在 x86 上是原子的，所以这里不加锁也不会读到半截数。
-  cmd_vx_ = msg->linear.x;
-  cmd_vy_ = msg->linear.y;
-  cmd_wz_ = msg->angular.z;
-}
+  void HeroChassisController::cmdVelCallback(const geometry_msgs::Twist::ConstPtr& msg) {
+    // 回调运行在 ROS 的 spinner 线程里，update() 运行在实时控制线程里。
+    // 三个 double 的赋值在 x86 上是原子的，所以这里不加锁也不会读到半截数。
+    double vx = msg->linear.x;
+    double vy = msg->linear.y;
+
+    if (use_global_frame_) {
+      // 全局坐标系模式：/cmd_vel 给的是世界系速度，先转到车体系
+      try {
+        tf::StampedTransform transform;
+        tf_listener_.lookupTransform(base_frame_, odom_frame_, ros::Time(0), transform);
+        tf::Vector3 v_base = transform.getBasis() * tf::Vector3(vx, vy, 0.0);
+        vx = v_base.x();
+        vy = v_base.y();
+      } catch (tf::TransformException& ex) {
+        ROS_WARN_THROTTLE(1.0, "全局模式 tf 查询失败: %s", ex.what());
+        vx = 0.0;
+        vy = 0.0;
+      }
+    }
+
+    cmd_vx_ = vx;
+    cmd_vy_ = vy;
+    cmd_wz_ = msg->angular.z;
+  }
+
 
 bool HeroChassisController::init(hardware_interface::EffortJointInterface* effort_joint_interface,
                                  ros::NodeHandle& root_nh, ros::NodeHandle& controller_nh) {
@@ -84,6 +103,7 @@ bool HeroChassisController::init(hardware_interface::EffortJointInterface* effor
   controller_nh.param<std::string>("odom_frame", odom_frame_, "odom");
   controller_nh.param<std::string>("base_frame", base_frame_, "base_footprint");
   controller_nh.param("publish_tf", publish_tf_, true);
+  controller_nh.param("use_global_frame", use_global_frame_, false);
   // 前导斜杠同样不能少，否则会发到 /hero_chassis_controller/odom
   odom_pub_ = controller_nh.advertise<nav_msgs::Odometry>("/odom", 50);
 

@@ -5,6 +5,7 @@ controller:
     half_base: 0.2
     half_track: 0.2
     use_cmd_vel: true
+    use_global_frame: false
     joints: [left_front_wheel_joint, right_front_wheel_joint, left_back_wheel_joint, right_back_wheel_joint]
     max_command: 20.0
     test_velocity: 5.0

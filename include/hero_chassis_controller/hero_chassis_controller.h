@@ -10,6 +10,7 @@
 #include <geometry_msgs/Twist.h>
 #include <nav_msgs/Odometry.h>
 #include <tf/transform_broadcaster.h>
+#include <tf/transform_listener.h>
 #include <hardware_interface/joint_command_interface.h>
 #include <ros/ros.h>
 #include <ros/subscriber.h>
@@ -56,9 +57,11 @@ class HeroChassisController
   double odom_pub_timer_{0.0};  // 发布节流：update 1000 Hz，里程计只发 50 Hz
   ros::Time last_odom_time_;     // 上次积分时刻（仿真时间），用于计算真实 dt
   bool use_cmd_vel_{true};
+  bool use_global_frame_{false};   // false=底盘坐标系模式, true=全局坐标系模式
     // ---- 里程计新增 ----
     ros::Publisher odom_pub_;
     tf::TransformBroadcaster tf_broadcaster_;
+    tf::TransformListener tf_listener_;
 
     double x_{0.0};      // 世界坐标 x，m
     double y_{0.0};      // 世界坐标 y，m
