@@ -9,6 +9,11 @@ find_package(catkin REQUIRED COMPONENTS
   roscpp
   nav_msgs
   tf
+  dynamic_reconfigure
+)
+
+generate_dynamic_reconfigure_options(
+        cfg/HeroChassisController.cfg
 )
 
 catkin_package(
@@ -25,6 +30,8 @@ include_directories(
 add_library(${PROJECT_NAME}
   src/hero_chassis_controller.cpp
 )
+
+add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}_gencfg)
 
 target_link_libraries(${PROJECT_NAME}
   ${catkin_LIBRARIES}

@@ -13,6 +13,7 @@
 
   <!-- depend: build, export, and execution dependency -->
   <depend>roscpp</depend>
+  <depend>dynamic_reconfigure</depend>
   <depend>nav_msgs</depend>
   <depend>tf</depend>
   <depend>roslint</depend>

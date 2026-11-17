@@ -5,6 +5,9 @@
 #include <memory>
 #include <string>
 
+#include <boost/shared_ptr.hpp>
+#include <dynamic_reconfigure/server.h>
+#include <hero_chassis_controller/HeroChassisControllerConfig.h>
 #include <control_toolbox/pid.h>
 #include <controller_interface/controller.h>
 #include <geometry_msgs/Twist.h>
@@ -35,6 +38,11 @@ class HeroChassisController
     // 用四轮实测转速反算车体速度，积分成位姿并发布
     void publishOdometry(const ros::Duration& period);
 
+    typedef hero_chassis_controller::HeroChassisControllerConfig Config;
+
+    void reconfigureCallback(Config& config, uint32_t level);
+
+    boost::shared_ptr<dynamic_reconfigure::Server<Config>> dyn_server_;
 
   static constexpr int kWheelNum = 4;
 

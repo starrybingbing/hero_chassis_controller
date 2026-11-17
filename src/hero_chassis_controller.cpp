@@ -108,6 +108,11 @@ bool HeroChassisController::init(hardware_interface::EffortJointInterface* effor
   odom_pub_ = controller_nh.advertise<nav_msgs::Odometry>("/odom", 50);
 
   ROS_INFO_STREAM("HeroChassisController ready");
+  dyn_server_.reset(new dynamic_reconfigure::Server<Config>(controller_nh));
+  dyn_server_->setCallback(
+        [this](Config& config, uint32_t level) { reconfigureCallback(config, level); });
+
+  ROS_INFO("Dynamic reconfigure server started");
   return true;
 }
 
