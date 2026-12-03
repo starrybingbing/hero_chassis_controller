@@ -1,11 +1,13 @@
 <launch>
+  <!-- config: 仿真用 controllers.yaml，实车用 controllers_real.yaml -->
+  <arg name="config" default="controllers.yaml"/>
 
-  <rosparam file="$(find hero_chassis_controller)/config/controllers.yaml" command="load"/>
+  <rosparam file="$(find hero_chassis_controller)/config/$(arg config)" command="load"/>
+
   <!-- load the controllers -->
   <node name="controller_spawner" pkg="controller_manager" type="spawner" respawn="false"
         output="screen" args="
         controller/hero_chassis_controller
         controller/joint_state_controller
   "/>
-
 </launch>
