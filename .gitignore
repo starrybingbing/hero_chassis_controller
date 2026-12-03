@@ -169,3 +169,5 @@ Temporary Items
 
 # End of https://www.gitignore.io/api/c++,linux,macos,clion
 *.bak_*
+*.bak
+*.bak
