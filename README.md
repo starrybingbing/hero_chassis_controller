@@ -1,8 +1,8 @@
-# hero_classis_controller
+# hero_chassis_controller
 
-四麦克纳姆轮底盘的速度控制器，以 ros_control 插件形式被 controller_manager 加载，
+四麦克纳姆轮底盘的速度控制器，以 ros_control 插件形式被 `controller_manager` 加载。
 把 `/cmd_vel` 上的车体三自由度速度解算成四个轮子的目标转速，再由每轮独立的 PID
-闭环输出力矩（effort）给 Gazebo。
+闭环输出力矩（effort）。
 
 ## 功能
 
@@ -23,7 +23,7 @@
 | 左后 | (vx + vy - k·wz) / r |
 | 右后 | (vx - vy + k·wz) / r |
 
-## 依赖
+## 编译依赖
 
 | 依赖 | 用途 |
 | --- | --- |
@@ -33,10 +33,20 @@
 | hardware_interface | EffortJointInterface 与 JointHandle |
 | control_toolbox | PID 实现 |
 | geometry_msgs | Twist 消息 |
-| gazebo_ros_control | 运行时提供 controller_manager 与关节接口 |
+| nav_msgs | Odometry 消息 |
+| dynamic_reconfigure | 运行时改参数 |
+| tf | 坐标系 |
 
-`package.xml` 需声明上述依赖，`CMakeLists.txt` 需 `find_package` 对应包，
-并在 `catkin_package` 的 `CATKIN_DEPENDS` 中列出。
+本控制器**不依赖** `rm_hw`、`rm_gazebo`、`rm_description`。
+它只使用 `hardware_interface` 提供的抽象接口，因此同一份编译产物
+既能在 Gazebo 仿真中使用，也能在实车上使用。
+
+## 运行环境要求
+
+以下不是编译依赖，只在运行时需要，因此不写进 `package.xml`：
+
+- 仿真：`gazebo_ros_control`（由 Gazebo 启动时加载，提供 `controller_manager`）
+- 实车：`rm_hw`（打开 CAN 总线，创建 `RmRobotHW`，提供 `controller_manager`）
 
 ## 编译
 
@@ -55,11 +65,19 @@ source devel/setup.bash
 rospack find hero_chassis_controller
 ```
 
-## 运行
+## 仿真运行
+
+一条命令同时起 Gazebo 和控制器：
 
 ```bash
-roslaunch hero_chassis_controller hero_chassis_controller.launch
+roslaunch hero_chassis_controller run_simulation_and_controller.launch
 ```
+
+该 launch 做的事：
+
+1. include `rm_description/launch/hero.launch`，加载 URDF 并启动 Gazebo
+2. 加载 `config/controllers.yaml`
+3. 用 `controller_manager/spawner` 加载 `hero_chassis_controller` 与 `joint_state_controller`
 
 确认控制器已加载并处于 running 状态：
 
@@ -67,13 +85,51 @@ roslaunch hero_chassis_controller hero_chassis_controller.launch
 rosservice call /controller_manager/list_controllers
 ```
 
-发送速度指令（另开终端）：
+## 实车运行
+
+分两个终端，**先起硬件，再加载控制器**：
 
 ```bash
-rostopic pub -r 10 /cmd_vel geometry_msgs/Twist '{linear: {x: 0.5}}'
-rostopic pub -r 10 /cmd_vel geometry_msgs/Twist '{linear: {y: 0.5}}'
-rostopic pub -r 10 /cmd_vel geometry_msgs/Twist '{angular: {z: 1.0}}'
+# 终端 1：起硬件接口（打开 CAN，创建 RmRobotHW）
+roslaunch rm_hw rm_hw.launch
 ```
+
+```bash
+# 终端 2：加载控制器
+roslaunch hero_chassis_controller load_controller.launch config:=controllers_real.yaml
+```
+
+`load_controller.launch` 只做"往已在运行的 controller_manager 里塞控制器"这一件事，
+文件里没有任何硬件配置，所以仿真和实车共用同一个文件。
+
+仿真与实车的区别只在 URDF：
+
+- `use_simulation:=true` → URDF 内含 `<gazebo><plugin filename="libgazebo_ros_control.so">`，由 Gazebo 充当硬件
+- `use_simulation:=false` → 该段不生成，由 `rm_hw` 的 `RmRobotHW` 充当硬件
+
+两种情况下控制器看到的都是 `EffortJointInterface`，代码无需改动。
+
+## PID 调参
+
+四个轮子各自独立一组 PID，参数在 `config/controllers.yaml` 的对应关节命名空间下。
+
+调参顺序建议：
+
+1. 先只留 `p`，`i`、`d` 置 0，从小往大加，直到轮子能跟上目标转速且不持续振荡
+2. 加入 `i` 消除稳态误差，`i_clamp` 限制积分累积，防止长时间偏差后积分饱和
+3. 最后加少量 `d` 抑制超调，`d` 过大会放大编码器噪声
+
+参数含义：
+
+| 参数 | 说明 |
+| --- | --- |
+| p | 比例增益：误差越大输出越大 |
+| i | 积分增益：消除稳态误差 |
+| d | 微分增益：抑制超调，对噪声敏感 |
+| i_clamp | 积分项限幅，正负对称 |
+
+记录曲线建议用 PlotJuggler 订阅 `/hero_chassis_controller/...` 下的状态话题，
+对比目标转速与实际转速。
 
 ## 话题
 
@@ -83,11 +139,12 @@ rostopic pub -r 10 /cmd_vel geometry_msgs/Twist '{angular: {z: 1.0}}'
 
 ## 参数
 
-以下均为控制器私有参数，写在 `config/hero_chassis_controller.yaml` 的控制器命名空间下。
+以下均为控制器私有参数，写在 `config/controllers.yaml` 的
+`controller/hero_chassis_controller/` 命名空间下。
 
 | 参数 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| joints | list | 无（必填） | 四个轮子的 joint 名，顺序必须为 左前 右前 左后 右后 |
+| joints | list | 无（必填） | 四个轮子的 joint 名，顺序为 左前 右前 左后 右后 |
 | max_command | double | 20.0 | 单轮力矩限幅，N·m |
 | wheel_radius | double | 0.07625 | 轮子半径，m |
 | half_base | double | 0.2 | 半轴距（车体中心到前后轴），m |
@@ -104,14 +161,19 @@ hero_chassis_controller/
 ├── CMakeLists.txt
 ├── package.xml
 ├── README.md
+├── cfg/
+│   └── HeroChassisController.cfg        动态参数定义
 ├── config/
-│   └── hero_chassis_controller.yaml    控制器参数与 PID 增益
+│   └── controllers.yaml                 控制器参数与 PID 增益
+├── doc/
+│   └── requirement.md                   任务要求
 ├── include/
 │   └── hero_chassis_controller/
-│       └── hero_chassis_controller.h   类声明
-├── src/
-│   └── hero_chassis_controller.cpp     逆运动学与 PID 实现
+│       └── hero_chassis_controller.h    类声明
 ├── launch/
-│   └── hero_chassis_controller.launch  加载控制器
-└── hero_chassis_controller_plugins.xml 插件导出描述
+│   ├── load_controller.launch           仅加载控制器（仿真/实车通用）
+│   └── run_simulation_and_controller.launch  仿真一键启动
+├── src/
+│   └── hero_chassis_controller.cpp      逆运动学与 PID 实现
+└── hero_chassis_controller_plugins.xml  插件导出描述
 ```
