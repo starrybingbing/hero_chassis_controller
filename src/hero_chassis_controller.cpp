@@ -12,7 +12,6 @@ namespace hero_chassis_controller {
 
   void HeroChassisController::cmdVelCallback(const geometry_msgs::Twist::ConstPtr& msg) {
     // 回调运行在 ROS 的 spinner 线程里，update() 运行在实时控制线程里。
-    // 三个 double 的赋值在 x86 上是原子的，所以这里不加锁也不会读到半截数。
     double vx = msg->linear.x;
     double vy = msg->linear.y;
 
@@ -54,7 +53,7 @@ bool HeroChassisController::init(hardware_interface::EffortJointInterface* effor
       joint_[i] = effort_joint_interface->getHandle(joint_names_[i]);
     } catch (const hardware_interface::HardwareInterfaceException& e) {
       ROS_ERROR_STREAM("Cannot get handle for joint '" << joint_names_[i] << "': " << e.what());
-      return false;
+      return false;// 找不到的做法
     }
   }
 
@@ -111,7 +110,7 @@ bool HeroChassisController::init(hardware_interface::EffortJointInterface* effor
   dyn_server_.reset(new dynamic_reconfigure::Server<Config>(controller_nh));
   dyn_server_->setCallback(
         [this](Config& config, uint32_t level) { reconfigureCallback(config, level); });
-
+        // config 就是那17个旋钮的当前值；而level是指这次动的是哪一组
   ROS_INFO("Dynamic reconfigure server started");
   return true;
 }
@@ -215,3 +214,27 @@ void HeroChassisController::publishOdometry(const ros::Duration& period) {
 
 PLUGINLIB_EXPORT_CLASS(hero_chassis_controller::HeroChassisController,
                        controller_interface::ControllerBase)
+
+namespace hero_chassis_controller {
+
+void HeroChassisController::reconfigureCallback(Config& config, uint32_t level)
+{
+  double p[4]  = {config.left_front_wheel_joint_p, config.right_front_wheel_joint_p,
+                  config.left_back_wheel_joint_p,  config.right_back_wheel_joint_p};
+  double i[4]  = {config.left_front_wheel_joint_i, config.right_front_wheel_joint_i,
+                  config.left_back_wheel_joint_i,  config.right_back_wheel_joint_i};
+  double d[4]  = {config.left_front_wheel_joint_d, config.right_front_wheel_joint_d,
+                  config.left_back_wheel_joint_d,  config.right_back_wheel_joint_d};
+  double ic[4] = {config.left_front_wheel_joint_i_clamp, config.right_front_wheel_joint_i_clamp,
+                  config.left_back_wheel_joint_i_clamp,  config.right_back_wheel_joint_i_clamp};
+
+  for (int k = 0; k < 4; ++k) {
+    pid_[k].setGains(p[k], i[k], d[k], ic[k], -ic[k]);
+  }
+  max_command_ = config.max_command;
+
+  ROS_INFO_STREAM("dyn_reconfig: p0=" << p[0] << " i0=" << i[0]
+                  << " d0=" << d[0] << " ic0=" << ic[0]);
+}
+
+}  // namespace hero_chassis_controller

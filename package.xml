@@ -7,22 +7,19 @@
   <license>BSD</license>
   <author email="3692126770@qq.com">赖妍冰</author>
 
-  <!-- buildtool_depend: dependencies of the build process -->
   <buildtool_depend>catkin</buildtool_depend>
-  <!-- build_depend: dependencies only used in source files -->
 
-  <!-- depend: build, export, and execution dependency -->
-  <depend>roscpp</depend>
-  <depend>dynamic_reconfigure</depend>
-  <depend>nav_msgs</depend>
-  <depend>tf</depend>
-  <depend>roslint</depend>
-  <depend>controller_interface</depend>
-  <depend>hardware_interface</depend>
-  <depend>forward_command_controller</depend>
-  <depend>pluginlib</depend>
   <depend>control_toolbox</depend>
-  <depend>rm_description</depend>
+  <depend>controller_interface</depend>
+  <depend>dynamic_reconfigure</depend>
+  <depend>geometry_msgs</depend>
+  <depend>hardware_interface</depend>
+  <depend>nav_msgs</depend>
+  <depend>pluginlib</depend>
+  <depend>roscpp</depend>
+  <depend>tf</depend>
+  <!-- 如果你的头文件里 include 了 realtime_tools，把下面这行取消注释 -->
+  <!-- <depend>realtime_tools</depend> -->
 
   <export>
     <controller_interface plugin="${prefix}/hero_chassis_controller_plugins.xml"/>

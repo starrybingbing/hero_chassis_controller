@@ -4,22 +4,32 @@ project(hero_chassis_controller)
 find_package(catkin REQUIRED COMPONENTS
   controller_interface
   control_toolbox
+  dynamic_reconfigure
+  geometry_msgs
   hardware_interface
+  nav_msgs
   pluginlib
   roscpp
-  nav_msgs
   tf
-  dynamic_reconfigure
 )
 
 generate_dynamic_reconfigure_options(
-        cfg/HeroChassisController.cfg
+  cfg/HeroChassisController.cfg
 )
 
 catkin_package(
   INCLUDE_DIRS include
   LIBRARIES ${PROJECT_NAME}
-  CATKIN_DEPENDS controller_interface control_toolbox hardware_interface pluginlib roscpp nav_msgs tf
+  CATKIN_DEPENDS
+    controller_interface
+    control_toolbox
+    dynamic_reconfigure
+    geometry_msgs
+    hardware_interface
+    nav_msgs
+    pluginlib
+    roscpp
+    tf
 )
 
 include_directories(
@@ -27,7 +37,7 @@ include_directories(
   ${catkin_INCLUDE_DIRS}
 )
 
-add_library(${PROJECT_NAME}
+add_library(${PROJECT_NAME} SHARED
   src/hero_chassis_controller.cpp
 )
 
