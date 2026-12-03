@@ -1,0 +1,21 @@
+controller:
+  hero_chassis_controller:
+    type: hero_chassis_controller/HeroChassisController
+    wheel_radius: 0.07625
+    half_base: 0.2
+    half_track: 0.2
+    use_cmd_vel: true
+    use_global_frame: false
+    joints: [left_front_wheel_joint, right_front_wheel_joint, left_back_wheel_joint, right_back_wheel_joint]
+    # 实车首次调试：限幅 2.0 N·m，防止起步冲击。调稳后可逐步放大到 10.0
+    max_command: 2.0
+    test_velocity: 2.0
+    # PID 初值全 0，上实车后按 P -> I -> D 顺序逐个加
+    left_front_wheel_joint: {p: 0.0, i: 0.0, d: 0.0, i_clamp: 0.5}
+    right_front_wheel_joint: {p: 0.0, i: 0.0, d: 0.0, i_clamp: 0.5}
+    left_back_wheel_joint: {p: 0.0, i: 0.0, d: 0.0, i_clamp: 0.5}
+    right_back_wheel_joint: {p: 0.0, i: 0.0, d: 0.0, i_clamp: 0.5}
+
+  joint_state_controller:
+    type: joint_state_controller/JointStateController
+    publish_rate: 50
